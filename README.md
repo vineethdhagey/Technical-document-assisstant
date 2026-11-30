@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 📘 Smart Technical Document Assistant
 
 A modern, RAG-powered GenAI assistant for querying technical documents (PDFs) with a beautiful futuristic UI.
@@ -91,3 +92,6 @@ Python 3.11+, Flask, LangChain, ChromaDB, Sentence-Transformers, DeepSeek (OpenR
 - Ready for HuggingFace Spaces, Streamlit Cloud, AWS, or Azure
 
 
+=======
+# Technical-document-assisstant
+>>>>>>> 06ae6372b5de0ba2ceb47d13aad9244a0843532a
