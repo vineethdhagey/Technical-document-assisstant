@@ -1,4 +1,4 @@
-# 📘 Technical Document Assistant (RAG)
+# 📚 Technical Document Assistant (RAG)
 
 Upload engineering PDFs such as manuals, datasheets and papers, then ask questions in plain language. The app retrieves the most relevant passages from your documents and has an LLM answer using only that context, with the source file and page shown next to each answer.
 
