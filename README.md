@@ -1,91 +1,110 @@
-# 📘 Smart Technical Document Assistant
+# 📘 Technical Document Assistant (RAG)
 
-A modern, RAG-powered GenAI assistant for querying technical documents (PDFs) with a beautiful futuristic UI.
+Upload engineering PDFs such as manuals, datasheets and papers, then ask questions in plain language. The app retrieves the most relevant passages from your documents and has an LLM answer using only that context, with the source file and page shown next to each answer.
 
 ## Features
 
-- **RAG-Powered Technical Document Assistant**
-  - Answers engineering and technical queries using uploaded documents.
-  - Uses LangChain, ChromaDB, and Sentence-Transformers for retrieval and embeddings.
-  - DeepSeek LLM via OpenRouter for high-quality answers.
+- Upload one or several PDFs in a single step
+- Retrieval-augmented answers grounded in your own documents
+- Page-level source references under every answer
+- Answers rendered as Markdown (lists, tables, code blocks)
+- Embeddings computed locally; only the question and retrieved passages are sent to the LLM
+- Responsive web UI
+- JSON endpoint (`/api/ask`) for use from other tools
+- Docker image for easy deployment
 
-- **Multi-PDF Upload**
-  - Upload and process multiple PDF documents at once.
-  - Supports large technical manuals, datasheets, and research papers.
+## Screenshots
 
-- **Modern, Responsive UI**
-  - Glassmorphism and neon design for a sleek look.
-  - Mobile-friendly and fast.
+<img src="upload_documents.png" width="48%"/> <img src="result.png" width="48%"/>
 
-- **Markdown Rendering**
-  - Answers are rendered in markdown for better readability.
-  - Supports code blocks, tables, and rich formatting.
+## How it works
 
-- **Source Citation**
-  - Each answer includes references to the source document and page number.
+```
+PDFs -> page loader -> chunks (1000 chars, 200 overlap) -> embeddings -> Chroma index
+Question -> embedding -> top 3 similar chunks -> prompt with context -> LLM -> Markdown answer + sources
+```
 
-- **Document Management**
-  - Add, remove, and update documents (if enabled).
-  - Handles duplicate and missing files gracefully.
+1. Uploaded PDFs are read page by page with PyPDF.
+2. Text is split into overlapping chunks so answers are not cut off at chunk boundaries.
+3. Each chunk is embedded with `all-MiniLM-L6-v2` (Sentence-Transformers) and stored in a Chroma vector index.
+4. A question is embedded the same way, and the 3 closest chunks are retrieved.
+5. The chunks are passed as context to DeepSeek (through OpenRouter), and the answer is returned with the matching source file and page.
 
-- **Fast, Local Vector Search**
-  - Uses ChromaDB for efficient document chunk retrieval.
+## Tech stack
 
-- **Easy Deployment**
-  - Dockerfile and requirements.txt optimized for Railway and other cloud platforms.
-  - Minimal image size for fast builds and low resource usage.
+Backend: Python 3.11, Flask
+Retrieval: LangChain, ChromaDB, Sentence-Transformers, PyPDF
+LLM: DeepSeek via the OpenRouter API
+UI: HTML/CSS (Jinja template), markdown2 for rendering
+Deployment: Docker (CPU-only PyTorch)
 
-- **GitHub Ready**
-  - Clean project structure, .gitignore, and .dockerignore included.
+## Getting started
 
----
-**Screenshots**
-<img src="upload_documents.png"/>
-<img src="result.png"/>
+```bash
+git clone <your-repo-url>
+cd Smart-Technical-Document-Assistant-using-RAG
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
----
+Create a `.env` file in the project root:
 
-**Tech Stack:**  
-Python 3.11+, Flask, LangChain, ChromaDB, Sentence-Transformers, DeepSeek (OpenRouter), markdown2, HTML/CSS
+```
+OPENROUTER_API_KEY=your_key_here
+```
 
-**How it works:**  
-1. Upload PDFs  
-2. Documents are chunked and embedded  
-3. Ask questions—answers are generated using RAG and LLM  
-4. Sources are cited for every answer
+Run the app:
 
-## Setup
-1. Clone the repo and enter the directory:
-   ```bash
-   git clone <your-repo-url>
-   cd ai-rag-agent
-   ```
-2. Create a Python virtual environment and activate it:
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   ```
-3. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-4. Add your OpenRouter API key to `.env`:
-   ```
-   OPENROUTER_API_KEY=sk-...
-   ```
-5. Run the app:
-   ```bash
-   python app.py
-   ```
-6. Open [http://localhost:5000](http://localhost:5000) in your browser.
+```bash
+python app.py
+```
+
+Open http://localhost:5000, upload one or more PDFs, and start asking questions.
+
+## Run with Docker
+
+```bash
+docker build -t doc-assistant .
+docker run -p 5000:5000 --env-file .env doc-assistant
+```
+
+## API
+
+```bash
+curl -X POST http://localhost:5000/api/ask \
+  -H "Content-Type: application/json" \
+  -d '{"query": "What is the procedure for error code 404?"}'
+```
+
+Response:
+
+```json
+{ "answer": "..." }
+```
+
+Upload at least one PDF through the web UI first; the API answers from the currently loaded documents.
+
+## Project structure
+
+```
+app.py              Flask app: upload, indexing, retrieval, answering
+pdf_loader.py       Standalone script for testing the RAG pipeline on one PDF from the command line
+templates/          Web UI
+sample_manual.pdf   Example documents for testing
+Dockerfile          Container build (python:3.11-slim, CPU PyTorch)
+requirements.txt    Pinned dependencies
+```
 
 
-## Folder Structure
-- `app.py` — main Flask app
-- `pdf_loader.py` — PDF loading utility
-- `templates/` — HTML templates (UI)
-- `uploads/` — (ignored) uploaded files
-- `.env` — (ignored) API keys
+## Roadmap
 
-## Deployment
-- Ready for HuggingFace Spaces, Streamlit Cloud, AWS, or Azure
+- Persist the Chroma index and support adding and removing individual documents
+- Replace the citation heuristic with chunk-level source tracking
+- Add a small question set to measure retrieval and answer quality
+- Hybrid search (keyword plus vector) and reranking
+- Per-session indexes instead of one shared global index
+
+## License
+
+MIT
